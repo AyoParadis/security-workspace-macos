@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/images/icon.png" width="92" alt="">
   <h1>Security Workspace</h1>
-  <p><strong>Find security issues on your Mac. See the exact line and check the fix.</strong></p>
+  <p><strong>Security Workspace checks your code for security problems and shows you how to fix them.</strong></p>
   <p>
     <img alt="macOS 26 or later" src="https://img.shields.io/badge/macOS-26%2B-202434?logo=apple&amp;logoColor=white">
     <img alt="Apple silicon" src="https://img.shields.io/badge/Apple_silicon-arm64-6755CF">
@@ -16,9 +16,9 @@
   </p>
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/live.jpg">
-    <img src="docs/images/tour.gif" width="880" alt="Luma demo showing an email address in a sign-in log, a proposed change to record only the event, and a passing recheck">
+    <img src="docs/images/tour.gif" width="880" alt="The demo shows how to stop an app from saving email addresses in its logs when people sign in.">
   </picture>
-  <p><em>In the Luma demo, a sign-in log records a customer’s email. The fix keeps the event and drops the address.</em></p>
+  <p>Choose a project on your Mac to see which files need attention and what to fix first. After you make changes, run the checks again to see if the problem is gone.</p>
 </div>
 
 ## Install with Codex or Claude Code
