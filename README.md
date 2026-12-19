@@ -1,8 +1,29 @@
-# Security Workspace
+<div align="center">
+  <img src="docs/images/icon.png" width="92" alt="">
+  <h1>Security Workspace</h1>
+  <p><strong>Find security issues on your Mac. See the exact line and check the fix.</strong></p>
+  <p>
+    <img alt="macOS 26 or later" src="https://img.shields.io/badge/macOS-26%2B-202434?logo=apple&amp;logoColor=white">
+    <img alt="Apple silicon" src="https://img.shields.io/badge/Apple_silicon-arm64-6755CF">
+    <img alt="Built with Swift" src="https://img.shields.io/badge/Swift-SwiftUI-EC572D?logo=swift&amp;logoColor=white">
+    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-147A66"></a>
+  </p>
+  <p>
+    <a href="#install-with-codex-or-claude-code"><strong>Copy install prompt</strong></a> ·
+    <a href="#screenshots">Screenshots</a> ·
+    <a href="#private-history">Privacy</a> ·
+    <a href="#what-could-be-next">Contribute</a>
+  </p>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/live.jpg">
+    <img src="docs/images/tour.gif" width="880" alt="Luma demo showing an email address in a sign-in log, a proposed change to record only the event, and a passing recheck">
+  </picture>
+  <p><em>In the Luma demo, a sign-in log records a customer’s email. The fix keeps the event and drops the address.</em></p>
+</div>
 
-## Prompt
+## Install with Codex or Claude Code
 
-Copy and paste this into Codex or Claude Code on your Mac.
+Copy this prompt into your agent on an Apple silicon Mac running macOS 26 or later. You’ll need Xcode and a signing team with keychain access.
 
 ```text
 Install Security Workspace from https://github.com/AyoParadis/security-workspace-macos
@@ -13,25 +34,23 @@ an installation or enabling a hosted service. Never ask me to paste secrets.
 Keep reviews local. Tell me where the app is, what passed and what still needs me.
 ```
 
-Security Workspace checks code for security, reliability and usability problems. Local checks work offline after installation. You need an Apple silicon Mac running macOS 26 or later and an Xcode team that can sign the app with keychain access.
+## Screenshots
 
-## Agent installation
+Start with a local folder, a file or a repository. The built-in checks run offline. You can try the sample review under **Settings → Demo mode → Open demo** before connecting your own code.
 
-1. Check `uname -m`, `sw_vers -productVersion`, `xcodebuild -version` and `swift --version`. Use full Xcode 26 or later with Swift 6.2 or newer. Check for Git and Python 3. If anything is missing, explain what the user needs to install.
-2. Clone the URL in the prompt into an unused directory and work from its root. If you already have a checkout, inspect its remote and local changes first. Read `script/build_and_run.sh`, `script/build`, `script/signing`, `script/dependencies` and `script/verify`. The build downloads SwiftTerm and verifies its archive digest.
-3. Run `swift test` with the optional `WORKSPACE_*_TEST` flags unset. Stop on failure. Check `security find-identity -v -p codesigning` locally. Use the user's Apple Development identity and corresponding team in Xcode Settings → Accounts. Ask which team to use if ambiguous. Let the user handle sign-in and Keychain prompts.
-4. In the same shell, replace the placeholder below with the ten-character team ID. Keep signing settings out of Git. The default bundle ID ends in the team ID. For an existing compatible app ID, export `SECURITY_WORKSPACE_ID` as well. Keep both choices consistent for upgrades.
+| Overview | Connect a project |
+| --- | --- |
+| [![Code review overview with the Connect button](docs/images/live.jpg)](docs/images/live.jpg) | [![Project picker with local files, GitHub and Git URL options](docs/images/picker.jpg)](docs/images/picker.jpg) |
 
-   ```sh
-   export SECURITY_WORKSPACE_TEAM="<team ID>"
-   ./script/build
-   ./script/verify ".build/mac/Build/Products/Release/Security Workspace.app"
-   ```
+### Inside the sample review
 
-   If Xcode reports a missing profile, ask before letting Xcode register identifiers or update signing assets. With approval, run `./script/build -allowProvisioningUpdates` and repeat verification. If signing still fails, report the missing capability or profile and stop. Keep signing and all entitlements enabled.
+| Choose what Codex can see | Trace the finding to a line of code |
+| --- | --- |
+| [![Local checks and optional Codex file preview](docs/images/privacy.jpg)](docs/images/privacy.jpg) | [![Email logging in auth/events.ts at line 18](docs/images/evidence.jpg)](docs/images/evidence.jpg) |
+| **Give an agent a specific task** | **Review the proposed change** |
+| [![Claude Code selected for the sample privacy fix](docs/images/agent.jpg)](docs/images/agent.jpg) | [![Diff replacing the email address with the sign-in event](docs/images/diff.jpg)](docs/images/diff.jpg) |
 
-5. Confirm the app is closed and the user approves any replacement. Check write access to `/Applications`. Run `./script/build_and_run.sh --install`. It rebuilds, checks the signature and entitlements, installs and launches the app. If an existing copy fails verification, leave it in place.
-6. Confirm the running executable is inside `/Applications/Security Workspace.app`. Open **Settings → Demo mode → Open demo** and check that the sample loads. If you lack UI access, tell the user that this check remains. Leave real projects untouched. Codex, Claude Code and GitHub CLI are optional. Use existing sessions only for integrations the user chooses.
+Interactive agents have their own permissions. The file choices you make for automated reviews don’t restrict an agent session.
 
 ## Review a project
 
@@ -66,6 +85,24 @@ Connecting a repository, checking publisher updates or using a hosted agent can 
 Connect an existing findings.json or final.json file, or choose its folder and start a **Security** review. The built-in reader imports confirmed entries and counts rejected and unverified records separately. Unreadable records or pending validation produce a partial review. The usual file size and privacy filters apply.
 
 The reader uses saved reports from [Cloudflare’s security-audit-skill](https://github.com/cloudflare/security-audit-skill). It runs locally and leaves the reports unchanged. It does not install the upstream agent workflow or independently verify reported issues.
+
+## Agent installation
+
+1. Check `uname -m`, `sw_vers -productVersion`, `xcodebuild -version` and `swift --version`. Use full Xcode 26 or later with Swift 6.2 or newer. Check for Git and Python 3. If anything is missing, explain what the user needs to install.
+2. Clone the URL in the prompt into an unused directory and work from its root. If you already have a checkout, inspect its remote and local changes first. Read `script/build_and_run.sh`, `script/build`, `script/signing`, `script/dependencies` and `script/verify`. The build downloads SwiftTerm and verifies its archive digest.
+3. Run `swift test` with the optional `WORKSPACE_*_TEST` flags unset. Stop on failure. Check `security find-identity -v -p codesigning` locally. Use the user's Apple Development identity and corresponding team in Xcode Settings → Accounts. Ask which team to use if ambiguous. Let the user handle sign-in and Keychain prompts.
+4. In the same shell, replace the placeholder below with the ten-character team ID. Keep signing settings out of Git. The default bundle ID ends in the team ID. For an existing compatible app ID, export `SECURITY_WORKSPACE_ID` as well. Keep both choices consistent for upgrades.
+
+   ```sh
+   export SECURITY_WORKSPACE_TEAM="<team ID>"
+   ./script/build
+   ./script/verify ".build/mac/Build/Products/Release/Security Workspace.app"
+   ```
+
+   If Xcode reports a missing profile, ask before letting Xcode register identifiers or update signing assets. With approval, run `./script/build -allowProvisioningUpdates` and repeat verification. If signing still fails, report the missing capability or profile and stop. Keep signing and all entitlements enabled.
+
+5. Confirm the app is closed and the user approves any replacement. Check write access to `/Applications`. Run `./script/build_and_run.sh --install`. It rebuilds, checks the signature and entitlements, installs and launches the app. If an existing copy fails verification, leave it in place.
+6. Confirm the running executable is inside `/Applications/Security Workspace.app`. Open **Settings → Demo mode → Open demo** and check that the sample loads. If you lack UI access, tell the user that this check remains. Leave real projects untouched. Codex, Claude Code and GitHub CLI are optional. Use existing sessions only for integrations the user chooses.
 
 ## What could be next
 
