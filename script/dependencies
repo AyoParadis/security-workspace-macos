@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+mkdir -p .build/vendor
+cd .build/vendor
+fetch_package() {
+  local repo="$1" tag="$2" digest="$3"
+  local archive="$tag.tar.gz"
+  if ! echo "$digest  $archive" | shasum -a 256 -c - >/dev/null 2>&1; then
+    curl -fsSL --retry 3 "https://codeload.github.com/$repo/tar.gz/refs/tags/$tag" -o "$archive.partial"
+    echo "$digest  $archive.partial" | shasum -a 256 -c -
+    mv "$archive.partial" "$archive"
+  fi
+  tar xf "$archive"
+}
+if [ ! -f SwiftTerm-1.99.6/Sources/SwiftTerm/Terminfo.swift ]; then
+  fetch_package migueldeicaza/SwiftTerm v1.99.6 773a20263958e388b03421ec3d53605f8fc09f1adedf46cc5cbe130789c3ced6
+  cd SwiftTerm-1.99.6
+  cp "$root/script/terminal.package" Package.swift
+  swiftc Sources/SwiftTermBuildInfoGenerator/*.swift -o ../generate-info
+  echo 'enum SwiftTermBuildInfo { static let tag = "v1.99.6", branch = "", version = "1.99.6" }' >Sources/SwiftTerm/BuildInfo.swift
+  ../generate-info "$PWD" ../info.swift Sources/SwiftTerm/Terminfo.swift
+fi

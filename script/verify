@@ -1,0 +1,47 @@
+#!/bin/bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+source "$root/script/signing"
+bundle="${1:?Pass the path to Security Workspace.app}"
+codesign --verify --strict --deep "$bundle"
+
+python3 - "$bundle" "$root/Resources/Workspace.entitlements" <<'PY'
+import os
+import plistlib
+import subprocess
+import sys
+from pathlib import Path
+
+bundle, template = map(Path, sys.argv[1:])
+
+signed = plistlib.loads(subprocess.check_output([
+    "codesign", "-d", "--entitlements", "-", "--xml", bundle,
+]))
+profile = plistlib.loads(subprocess.check_output([
+    "security", "cms", "-D", "-i", bundle / "Contents/embedded.provisionprofile",
+]))
+
+team = os.environ["SECURITY_WORKSPACE_TEAM"]
+identifier = os.environ["SECURITY_WORKSPACE_ID"]
+if plistlib.loads((bundle / "Contents/Info.plist").read_bytes())["CFBundleIdentifier"] != identifier:
+    raise SystemExit("Unexpected bundle identifier")
+if team not in profile["TeamIdentifier"]:
+    raise SystemExit("Unexpected signing team")
+prefix = profile["ApplicationIdentifierPrefix"][0] + "."
+expected = plistlib.loads(template.read_text()
+    .replace("$(AppIdentifierPrefix)", prefix)
+    .replace("$(PRODUCT_BUNDLE_IDENTIFIER)", identifier)
+    .replace("$(DEVELOPMENT_TEAM)", team).encode())
+for key, value in expected.items():
+    if signed.get(key) != value:
+        raise SystemExit(f"Incorrect capability: {key}")
+
+identity = "com.apple.application-identifier"
+allowed = profile["Entitlements"][identity]
+if not (allowed == expected[identity] or
+        (allowed.endswith("*") and expected[identity].startswith(allowed[:-1]))):
+    raise SystemExit("Invalid profile")
+
+print("Signature, app identity and keychain access verified")
+PY

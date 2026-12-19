@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source script/signing
+mkdir -p .build
+./script/dependencies
+xcodebuild -quiet -project SecurityWorkspace.xcodeproj -scheme SecurityWorkspace -destination 'platform=macOS,arch=arm64' -configuration Release -derivedDataPath .build/mac DEVELOPMENT_TEAM="$SECURITY_WORKSPACE_TEAM" PRODUCT_BUNDLE_IDENTIFIER="$SECURITY_WORKSPACE_ID" "$@" build

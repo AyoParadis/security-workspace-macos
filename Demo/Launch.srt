@@ -1,0 +1,44 @@
+1
+00:00:00,000 --> 00:00:07,000
+Meet Luma, a sample app about to launch.
+Let’s see what needs fixing before customers sign up.
+
+2
+00:00:07,000 --> 00:00:14,000
+Choose a local folder, a file or a repository. For
+a compiled app, connect the source to go beyond metadata.
+
+3
+00:00:14,000 --> 00:00:21,000
+The local dependency check found Next.js and Supabase.
+Choose matching skills or ask Codex to prioritize them.
+
+4
+00:00:21,000 --> 00:00:28,000
+Follow each stage as files are checked. Open activity to
+see progress or add a skill during a Codex review.
+
+5
+00:00:28,000 --> 00:00:35,000
+Start with the highest risk. Filter by severity or
+category to separate security issues from quality and polish.
+
+6
+00:00:35,000 --> 00:00:42,000
+Luma records customer email addresses in its logs. Open the
+finding to see where it happens and what to change.
+
+7
+00:00:42,000 --> 00:00:49,000
+Compare the change. Luma keeps a useful
+sign-in event without recording the customer’s email.
+
+8
+00:00:49,000 --> 00:00:56,000
+Run an approved check on a temporary copy. Recheck
+the changed files and keep the option to undo.
+
+9
+00:00:56,000 --> 00:01:03,000
+Close the demo and choose a project you trust.
+Leave Codex off to keep the review local.

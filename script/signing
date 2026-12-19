@@ -1,0 +1,10 @@
+# Source from the build and verification scripts.
+if [[ ! "${SECURITY_WORKSPACE_TEAM:-}" =~ ^[A-Z0-9]{10}$ ]]; then
+  echo "Set SECURITY_WORKSPACE_TEAM to your Xcode team ID." >&2
+  exit 1
+fi
+export SECURITY_WORKSPACE_ID="${SECURITY_WORKSPACE_ID:-org.securityworkspace.local.$SECURITY_WORKSPACE_TEAM}"
+if [[ ! "$SECURITY_WORKSPACE_ID" =~ ^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$ ]]; then
+  echo "Use a reverse-DNS bundle identifier." >&2
+  exit 1
+fi
