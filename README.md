@@ -58,7 +58,17 @@ Interactive agents have their own permissions. The file choices you make for aut
 - **Code Quality** checks logic, reliability, performance and bandwidth.
 - **Taste** covers readability and interface polish. Choose it separately when applying fixes.
 
-The app skips hidden directories, generated dependencies, binary data and likely credentials. Files over 500 KB are excluded. Files above 90 KB receive local checks only. Inspect Activity and coverage to see skipped work. A clean report only describes what the selected checks covered.
+### Check for hardcoded secrets
+
+Choose **Security** to check your app’s source code or a connected GitHub repository for passwords, API keys, access tokens and private keys. The check runs on your Mac. It also reads GitHub Actions workflows and common configuration files such as `.env` and `Info.plist`.
+
+If a line looks like it contains a secret, the report shows the file and line number and hides the value. The app excludes the entire file from automated Codex review and fixes. Check the line yourself. If you committed or shared a real credential, revoke or rotate it and remove it from the code.
+
+The check covers the current checkout. It doesn’t search older commits, other branches, GitHub’s stored secrets or build logs. For a compiled Mac app, only `Contents/Info.plist` is checked. Connect the source folder for a broader review.
+
+These checks can miss secrets or flag sample values. The report lists up to 500 matching lines. The app skips most hidden folders, generated dependencies, unsupported binaries and files over 500 KB. Files above 90 KB receive local checks only. Open **Activity** to see what the review covered.
+
+### Choose what to share
 
 **Dependency check** runs on this Mac when you choose projects for a review. Expand **See evidence by project** to check which files led to each suggestion. The app reads direct dependencies from `package.json`, `requirements.txt`, `requirements-dev.txt`, `composer.json` and literal Swift package URLs or paths in `Package.swift`. It also recognizes common imports and configuration files. It skips private and local-only files. This step matches skills without running builds, installing packages or querying advisory databases.
 

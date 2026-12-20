@@ -45,7 +45,7 @@ enum Skills {
                 "Review naming, readability and user experience. Consider keyboard and accessibility support, hierarchy, contrast, feedback, motion, and recovery paths. Base suggestions only on the supplied code."
         ),
     ]
-    static let rulesVersion = hashText("stack-v2|" + defaults.map { $0.id + ":" + $0.version }.joined(separator: "|"))
+    static let rulesVersion = hashText("stack-v3|" + defaults.map { $0.id + ":" + $0.version }.joined(separator: "|"))
     static let bundled = defaults + specialists + [CloudflareReports.skill]
     static func discover(_ attachments: [String], project: Project? = nil) -> [Skill] {
         discover(attachments, projects: project.map { [$0] } ?? [])
@@ -143,6 +143,7 @@ struct Inventory {
     var files = [SourceFile]()
     var skipped = 0
     var privateItems = 0
+    var credentialFindings = [Finding]()
     var hashes: [String: String] { Dictionary(uniqueKeysWithValues: files.map { ($0.path, $0.hash) }) }
     func validateScope(_ expected: [String: String]) throws {
         guard hashes == expected else {
@@ -188,8 +189,54 @@ struct Inventory {
         pattern:
             #"(?im)-----BEGIN [^\n]*PRIVATE KEY|(?:gh[pousr]_|github_pat_|sk-(?:live-|proj-)?|AKIA|xox[baprs]-)[A-Za-z0-9_-]{12,}|(?:password|bearer|private[_-]?key|token|secret|api[_-]?key)[\s"']{0,4}[:= ]\s*["']?[A-Za-z0-9._+/=-]{8,}|://[^\s/:]+:[^\s/@]+@|eyJ[a-zA-Z0-9_-]{10,}\.eyJ"#
     )
+    // Keep broad privacy exclusions separate from reportable literal credentials.
+    private static let literal = try! NSRegularExpression(pattern: #"""
+        (?ixm)
+        -----BEGIN\x20(?:[A-Z0-9]+\x20)*PRIVATE\x20KEY-----
+        |(?:gh[pousr]_|github_pat_|sk-(?:live-|proj-|ant-)?|[sr]k_live_|xox[baprs]-|npm_|glpat-|hf_|SG\.|sb_secret_)[a-z0-9_.-]{12,}
+        |(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[\w-]{35}
+        |eyJ[\w-]{6,}\.eyJ[\w-]{6,}\.[\w-]{6,}
+        |://[^\s/:@]{1,128}:[^\s/@$]{3,}@
+        |\bbearer[\x20\t]+[a-z0-9._+/=-]{8,}
+        |(?:password|passwd|pwd|token|secret|(?:api|access|private|signing|encryption)[_.-]?key)
+          ["']?[\x20\t]*(?::[\x20\t]*(?:String|str)[?]?[\x20\t]*)?(?:=|:|</key>\s*<string>|">)[\x20\t]*@?
+          (?:["'`](?!\$|\\\()[^"'\x60\r\n]{4,}["'`]|(?!process\.|os\.|env\.|System\.|[a-z_]+\()[a-z0-9_./+!@\x23=-]{8,}(?=[\s,;<]|$))
+        """#)
     static func sensitive(_ text: String) -> Bool {
-        sensitivePattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+        let range = NSRange(text.startIndex..., in: text)
+        return sensitivePattern.firstMatch(in: text, range: range) != nil
+            || literal.firstMatch(in: text, range: range) != nil
+    }
+    private mutating func inspectCredentials(_ text: String, path: String) -> Bool {
+        let range = NSRange(text.startIndex..., in: text)
+        let source = text as NSString
+        var line = 1, offset = 0, last = 0
+        var findings = [Finding]()
+        let remaining = 500 - credentialFindings.count
+        var truncated = false
+        Self.literal.enumerateMatches(in: text, range: range) { match, _, stop in
+            guard let match else { return }
+            if findings.count >= remaining {
+                stop.pointee = true
+                truncated = true
+                return
+            }
+            while offset < match.range.location {
+                if source.character(at: offset) == 10 { line += 1 }
+                offset += 1
+            }
+            guard last != line else { return }
+            last = line
+            findings.append(Finding(
+                area: .security, level: .high, title: "Possible hardcoded secret", path: path, line: line,
+                evidence: "This line looks like it contains a credential. The value is hidden.",
+                reason: "Anyone who can read this file may be able to use the credential.",
+                remedy: "Check the line locally. If the credential was shared or committed, revoke or rotate it. Remove it from the code and use a secret manager.",
+                skill: "Secret detection", confidence: "Medium"))
+        }
+        if truncated { limited = true }
+        credentialFindings += findings
+        return truncated || last != 0 || Self.sensitivePattern.firstMatch(in: text, range: range) != nil
     }
     static func read(_ p: Project) throws -> Inventory {
         let fm = FileManager.default
@@ -202,10 +249,13 @@ struct Inventory {
         }
         var result = Inventory()
         var bytes = 0
+        var inspected = 0
         func add(_ input: URL) {
             let url = input.standardizedFileURL
             let path = String(url.path.dropFirst(root.path.count + 1))
-            if secretFile(path) || sensitive(path) || (try? url.resourceValues(forKeys: [.linkCountKey]).linkCount) != 1
+            let localOnly = secretFile(path) || path.split(separator: "/").contains { $0.hasPrefix(".") }
+                || ["properties", "ini", "conf", "config", "pem", "p8", "key", "env", "tf", "tfvars", "strings"].contains(url.pathExtension.lowercased())
+            if privatePath(path) || sensitive(path) || (try? url.resourceValues(forKeys: [.linkCountKey]).linkCount) != 1
             {
                 result.skipped += 1
                 result.privateItems += 1
@@ -215,7 +265,7 @@ struct Inventory {
                 url.resolvingSymlinksInPath().path == url.path,
                 let attrs = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
                 attrs.isRegularFile == true, let size = attrs.fileSize, size <= 500_000,
-                p.kind == .file || allowed.contains(url.pathExtension.lowercased())
+                localOnly || p.kind == .file || allowed.contains(url.pathExtension.lowercased())
                     || ["Dockerfile", "Makefile", "Gemfile", "Containerfile"].contains(url.lastPathComponent),
                 let data = try? Data(contentsOf: url)
             else {
@@ -223,7 +273,8 @@ struct Inventory {
                 return
             }
             var readable = data
-            if p.kind == .app, let object = try? PropertyListSerialization.propertyList(from: data, format: nil),
+            if (p.kind == .app || url.pathExtension == "plist"), data.starts(with: "bplist".utf8),
+                let object = try? PropertyListSerialization.propertyList(from: data, format: nil),
                 let xml = try? PropertyListSerialization.data(fromPropertyList: object, format: .xml, options: 0)
             {
                 readable = xml
@@ -232,17 +283,18 @@ struct Inventory {
                 result.skipped += 1
                 return
             }
-            if sensitive(text) {
-                result.privateItems += 1
-                result.skipped += 1
-                return
-            }
-            if bytes + size > 80_000_000 || result.files.count >= 20000 {
+            guard bytes + size <= 80_000_000, inspected < 20000 else {
                 result.limited = true
                 result.skipped += 1
                 return
             }
             bytes += size
+            inspected += 1
+            if result.inspectCredentials(text, path: path) || localOnly {
+                result.privateItems += 1
+                result.skipped += 1
+                return
+            }
             result.files.append(SourceFile(path: path, text: text, hash: digest(data)))
         }
         if p.kind == .file {
@@ -252,7 +304,7 @@ struct Inventory {
             result.limited = true
         } else if let entries = fm.enumerator(
             at: root, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants],
+            options: [.skipsPackageDescendants],
             errorHandler: { _, _ in
                 result.limited = true
                 return true
@@ -260,7 +312,12 @@ struct Inventory {
         {
             for case let url as URL in entries {
                 try Task.checkCancellation()
-                if url.standardizedFileURL.path == WorkspacePaths.home.path || ignored.contains(url.lastPathComponent)
+                let name = url.lastPathComponent
+                let attributes = try? url.resourceValues(forKeys: [.isDirectoryKey, .isHiddenKey])
+                let allowedHidden = name == ".github" || (attributes?.isDirectory == false
+                    && (name.hasPrefix(".env") || [".npmrc", ".pypirc", ".netrc"].contains(name)))
+                let hidden = (name.hasPrefix(".") || attributes?.isHidden == true) && !allowedHidden
+                if hidden || url.standardizedFileURL.path == WorkspacePaths.home.path || ignored.contains(url.lastPathComponent)
                     || (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true
                 {
                     entries.skipDescendants()

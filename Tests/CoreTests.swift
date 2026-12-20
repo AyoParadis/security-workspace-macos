@@ -340,3 +340,51 @@ struct StackSelectionTests {
         #expect(Skills.route(approved, available: [blocked], areas: [.security], stack: [.convex]).isEmpty)
     }
 }
+
+extension CoreTests {
+    @Test func githubAndAppCredentialsStayLocal() throws {
+        var p = try fixture()
+        defer { try? FileManager.default.removeItem(at: p.root) }
+        p.kind = .github
+        for directory in [".github/workflows", ".git", "node_modules"] {
+            try WorkspacePaths.privateDirectory(p.root.appendingPathComponent(directory))
+        }
+        let fake = String(repeating: "fakeOnly9", count: 4)
+        let token = "gh" + "p_" + fake
+        try write(p, ".github/workflows/build.yml", "env:\n  AUTH: \(token)")
+        try write(p, ".env.production", "DB_PASSWORD=\(fake)")
+        try write(p, "Secrets.swift", "// sample\nlet apiKey: String = \"\(fake)\"\nlet password = \"\(fake)!\"")
+        try write(p, "Info.plist", "<key>API_KEY</key>\n<string>\(fake)</string>")
+        try write(p, "app.ts", "const value = 'sk-" + "proj-" + fake + "'")
+        try write(p, ".git/test.js", token)
+        try write(p, "node_modules/test.js", token)
+        let inventory = try Inventory.read(p)
+        #expect(inventory.files.isEmpty)
+        #expect(inventory.hashes.isEmpty)
+        let findings = inventory.credentialFindings
+        #expect(findings.map { "\($0.path):\($0.line)" }.sorted() == [
+            ".env.production:1", ".github/workflows/build.yml:2", "Info.plist:1",
+            "Secrets.swift:2", "Secrets.swift:3", "app.ts:1"
+        ])
+        #expect(findings.allSatisfy { $0.reportOnly && $0.level == .high })
+        let preview = try ReviewPreview.read([p])
+        #expect(preview.failed.isEmpty && preview.files.isEmpty)
+        var review = Review(project: p.id, name: p.name, modes: [.security], ai: true, full: true)
+        review.includeCredentials(from: inventory)
+        #expect(review.openCount == 6)
+        #expect(ReviewGroups(files: inventory.files, review: review).chunks.isEmpty)
+        let json = try JSONEncoder().encode(review)
+        #expect(!String(decoding: json, as: UTF8.self).contains(fake))
+        try write(p, "app.ts", "const key = process.env.KEY")
+        #expect(try !Inventory.read(p).credentialFindings.contains { $0.path == "app.ts" })
+    }
+
+    @Test func secretReferencesAreNotHardcodedValues() throws {
+        let p = try fixture()
+        defer { try? FileManager.default.removeItem(at: p.root) }
+        try write(p, "config.yml", "token: ${{ secrets.GITHUB_TOKEN }}\nAPI_KEY: ${API_KEY}")
+        try write(p, "config.js", "const apiKey = process.env.API_KEY")
+        try write(p, "config.pem", "-----BEGIN " + "PRIVATE KEY-----")
+        #expect(try Inventory.read(p).credentialFindings.map(\.path) == ["config.pem"])
+    }
+}

@@ -97,7 +97,7 @@ struct ReviewPreview {
             try Task.checkCancellation()
             do {
                 let inventory = try Inventory.read(project)
-                guard !inventory.files.isEmpty else {
+                guard !inventory.files.isEmpty || !inventory.credentialFindings.isEmpty else {
                     result.failed.append(project.name)
                     continue
                 }

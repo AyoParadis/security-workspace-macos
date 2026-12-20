@@ -91,7 +91,7 @@ struct Skill: Identifiable, Codable, Hashable {
 struct Finding: Identifiable, Codable, Hashable {
     var reportOnly: Bool {
         let lower = path.lowercased()
-        return confidence == "Reported" || CloudflareReports.localOnly(path) || lower.hasSuffix(".sarif")
+        return skill == "Secret detection" || confidence == "Reported" || CloudflareReports.localOnly(path) || lower.hasSuffix(".sarif")
             || lower.hasSuffix("audit.json")
     }
     var id = UUID()
@@ -178,6 +178,7 @@ struct Review: Identifiable, Codable {
     var acceptsSkills: Bool { ai && status.active && stage < 2 }
     var fileProgress: String {
         if status == .queued { return "Waiting to start" }
+        if hashes.isEmpty && findings.contains(where: { $0.skill == "Secret detection" }) { return "Local secret check only" }
         if hashes.isEmpty { return status.active ? "Preparing files…" : "No files checked" }
         return "\(checked) of \(hashes.count) \(hashes.count == 1 ? "file" : "files")"
     }
@@ -198,6 +199,11 @@ struct Review: Identifiable, Codable {
     mutating func record(_ line: String) {
         updated = Date()
         events.append(Entry(text: line))
+    }
+    mutating func includeCredentials(from inventory: Inventory) {
+        guard modes.contains(.security), !inventory.credentialFindings.isEmpty else { return }
+        merge(inventory.credentialFindings)
+        record("Local secret check found \(inventory.credentialFindings.count) possible credentials. Values are hidden. These files were excluded from other checks.")
     }
     mutating func merge(_ items: [Finding]) {
         guard !items.isEmpty else { return }

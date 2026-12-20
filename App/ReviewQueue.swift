@@ -154,7 +154,9 @@ extension Store {
             r.stage = 1
             r.record("\(files.count) files to check · \(r.reused) unchanged · \(r.skipped) excluded")
             update(r)
-            guard !inventory.files.isEmpty else {
+            r.includeCredentials(from: inventory)
+            if !inventory.credentialFindings.isEmpty { partial = true }
+            guard !inventory.files.isEmpty || !r.findings.isEmpty else {
                 throw WorkspaceError(
                     "No readable source found. Connect a source folder or a supported text file. Sensitive files stay excluded."
                 )
