@@ -166,6 +166,9 @@ private struct ReviewProgress: View {
                 let reuse = run.full ? "" : " · Reused results for \(run.reused) \(run.reused == 1 ? "file" : "files")"
                 Text("\(run.newCount) new · \(run.resolved) no longer reported" + reuse).foregroundStyle(.secondary)
             }
+            if let summary = run.secretSummary {
+                Label(summary, systemImage: "lock.shield").fixedSize(horizontal: false, vertical: true)
+            }
             if let summary = run.reportSummary {
                 Label(summary, systemImage: "doc.text.magnifyingglass").fixedSize(horizontal: false, vertical: true)
                 if let p = project {
@@ -179,7 +182,7 @@ private struct ReviewProgress: View {
                         "\(run.completedSkills) skills · \(run.skipped) exclusions · \(run.modes.map(\.rawValue).joined(separator:", "))"
                     ).fontWeight(.medium)
                     Text(
-                        "Excludes hidden folders, dependencies, binary content, sensitive files and oversized files. Local checks cover selected source patterns."
+                        "Source checks skip most hidden folders, dependencies, binaries and oversized files. Checks for secrets run locally."
                     ).foregroundStyle(.secondary)
                     ForEach(run.events.reversed()) { event in
                         HStack(alignment: .top) {
@@ -214,10 +217,7 @@ struct FindingRow: View {
                             .foregroundStyle(f.level.tint).frame(width: 94, alignment: .leading)
                         VStack(alignment: .leading, spacing: 5) {
                             Text(f.title).font(.headline).lineLimit(expanded ? nil : 2).help(f.title)
-                            Text(
-                                f.skill == CloudflareReports.skill.title
-                                    ? "\(f.path) · entry \(f.line)" : "\(f.path) · line \(f.line)"
-                            ).lineLimit(1).truncationMode(.middle).help(f.path).foregroundStyle(
+                            Text(f.locationLabel).lineLimit(1).truncationMode(.middle).help(f.path).foregroundStyle(
                                 .secondary)
                         }
                         Spacer()
@@ -240,7 +240,7 @@ struct FindingRow: View {
                     )
                     .foregroundStyle(.secondary).font(.callout)
                     Spacer()
-                    Button("Show file", action: show)
+                    if f.commitID == nil && !Inventory.secretFile(f.path) { Button("Show file", action: show) }
                     if !active && !f.reportOnly { Button("Open in Agent", action: agent) }
                 }
             }

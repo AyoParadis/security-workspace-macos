@@ -6,7 +6,7 @@ Let’s see what needs fixing before customers sign up.
 2
 00:00:07,000 --> 00:00:14,000
 Choose a local folder, a file or a repository. For
-a compiled app, connect the source to go beyond metadata.
+a compiled app, connect the source for a fuller review.
 
 3
 00:00:14,000 --> 00:00:21,000

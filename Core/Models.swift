@@ -17,7 +17,7 @@ enum Area: String, Codable, CaseIterable, Identifiable {
     }
     var detail: String {
         switch self {
-        case .security: "Permissions, data handling and known advisories"
+        case .security: "Secrets in code, Git history and Mac apps, plus permissions and advisories"
         case .quality: "Logic, reliability, speed and network usage"
         case .taste: "Readability, interface design and copy"
         }
@@ -89,6 +89,13 @@ struct Skill: Identifiable, Codable, Hashable {
     var builtIn: Bool { file == nil }
 }
 struct Finding: Identifiable, Codable, Hashable {
+    var commitID: String?
+    var bundleString: Bool?
+    var locationLabel: String {
+        if let commitID { return "\(commitID.prefix(10)) · \(path) · line \(line)" }
+        if bundleString == true { return "\(path) · string \(line)" }
+        return skill == CloudflareReports.skill.title ? "\(path) · entry \(line)" : "\(path) · line \(line)"
+    }
     var reportOnly: Bool {
         let lower = path.lowercased()
         return skill == "Secret detection" || confidence == "Reported" || CloudflareReports.localOnly(path) || lower.hasSuffix(".sarif")
@@ -119,9 +126,9 @@ struct Finding: Identifiable, Codable, Hashable {
         }
         return title.lowercased()
     }
-    var key: String { hashText([area.rawValue, path, String(line), topic].joined(separator: "\n")) }
+    var key: String { hashText([area.rawValue, path, String(line), topic + (commitID ?? "")].joined(separator: "\n")) }
     func matches(_ other: Finding) -> Bool {
-        guard area == other.area, path == other.path, line == other.line else { return false }
+        guard commitID == other.commitID, area == other.area, path == other.path, line == other.line else { return false }
         if topic == other.topic { return true }
         if topic == "trailingWhitespace" || other.topic == "trailingWhitespace" { return false }
         let a = evidence.filter { !$0.isWhitespace }
@@ -157,6 +164,7 @@ struct Review: Identifiable, Codable {
     func canSend(_ path: String) -> Bool {
         ai && !SourceFile.excludedFromSource(path) && localPaths?.contains(path) != true
     }
+    var secretSummary: String?
     var reportSummary: String?
     var skipped = 0
     var checked = 0
@@ -178,7 +186,7 @@ struct Review: Identifiable, Codable {
     var acceptsSkills: Bool { ai && status.active && stage < 2 }
     var fileProgress: String {
         if status == .queued { return "Waiting to start" }
-        if hashes.isEmpty && findings.contains(where: { $0.skill == "Secret detection" }) { return "Local secret check only" }
+        if hashes.isEmpty && (secretSummary != nil || findings.contains(where: { $0.skill == "Secret detection" })) { return "Local secret check only" }
         if hashes.isEmpty { return status.active ? "Preparing files…" : "No files checked" }
         return "\(checked) of \(hashes.count) \(hashes.count == 1 ? "file" : "files")"
     }

@@ -213,7 +213,7 @@ enum Sources {
                     "credential.https://github.com.helper=!" + (Tools.locate("gh") ?? "gh") + " auth git-credential",
                 ] : []
             _ = try await Tools.call(
-                "git", opts + auth + ["clone", "--depth=1", "--no-tags", "--", address + ".git", destination.path],
+                "git", opts + auth + ["clone", "--no-tags", "--", address + ".git", destination.path],
                 seconds: 300)
             return Project(name: name, path: destination.path, kind: github ? .github : .remote, remote: address)
         } catch {
@@ -239,15 +239,17 @@ enum Sources {
         guard status.isEmpty else {
             throw WorkspaceError("This checkout has local edits. Inspect them in Agent before updating.")
         }
+        let shallow = FileManager.default.fileExists(atPath: project.root.appendingPathComponent(".git/shallow").path)
         _ = try await Tools.call(
             "git",
-            noHooks + auth + ["fetch", "--no-tags", "--update-shallow", "--", remote + ".git", "refs/heads/main"],
+            noHooks + auth + ["fetch", "--no-tags"] + (shallow ? ["--unshallow"] : [])
+                + ["--", remote + ".git", "+refs/heads/*:refs/remotes/origin/*"],
             in: project.root, seconds: 240)
         guard branch(project) == "main",
             try await Tools.call("git", noHooks + ["status", "--porcelain"], in: project.root).isEmpty
         else { throw WorkspaceError("The checkout changed during refresh. Inspect local changes in Agent.") }
         _ = try await Tools.call(
-            "git", noHooks + ["merge", "--ff-only", "--no-overwrite-ignore", "FETCH_HEAD"], in: project.root)
+            "git", noHooks + ["merge", "--ff-only", "--no-overwrite-ignore", "refs/remotes/origin/main"], in: project.root)
     }
     static func branch(_ project: Project) -> String? {
         var dir = project.root

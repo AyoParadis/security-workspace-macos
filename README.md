@@ -54,7 +54,7 @@ Interactive agents have their own permissions. The file choices you make for aut
 
 ## Review a project
 
-- **Security** covers defensive settings, permission hygiene and existing dependency audit reports. Connect source code for a full review. Compiled apps receive a limited metadata review.
+- **Security** covers defensive settings, permission hygiene and existing dependency audit reports. Connect source code for a full review. For compiled Mac apps, the review covers metadata and readable strings.
 - **Code Quality** checks logic, reliability, performance and bandwidth.
 - **Taste** covers readability and interface polish. Choose it separately when applying fixes.
 
@@ -64,9 +64,18 @@ Choose **Security** to check your app’s source code or a connected GitHub repo
 
 If a line looks like it contains a secret, the report shows the file and line number and hides the value. The app excludes the entire file from automated Codex review and fixes. Check the line yourself. If you committed or shared a real credential, revoke or rotate it and remove it from the code.
 
-The check covers the current checkout. It doesn’t search older commits, other branches, GitHub’s stored secrets or build logs. For a compiled Mac app, only `Contents/Info.plist` is checked. Connect the source folder for a broader review.
+**Git history.** Connect the repository root and choose **Security**. The app checks lines added in earlier commits, even if someone later removed the line or deleted the file. Open a finding to see the commit ID, file and line. Deleting a secret from the latest version doesn’t make it safe to use again.
 
-These checks can miss secrets or flag sample values. The report lists up to 500 matching lines. The app skips most hidden folders, generated dependencies, unsupported binaries and files over 500 KB. Files above 90 KB receive local checks only. Open **Activity** to see what the review covered.
+New repository connections download branch history. If you connected a repository with an earlier version, choose **Projects → Update local copy from main** on a clean managed checkout of `main`, or connect a full local clone. Refreshing updates the working copy too. A shallow clone contains only part of the history.
+
+**Compiled Mac apps.** Select the `.app` in the project picker. Security Workspace checks the main property list and looks for readable strings in executables, frameworks and resources without opening the app. A string number identifies a match in the scan, not a source line. Connect the source folder to investigate further.
+
+**Coverage.** Check **Activity and coverage** for scan limits. These checks can miss secrets or flag sample values. They run locally and don’t test credentials against providers.
+
+- Source checks skip most hidden folders, generated dependencies, unsupported binaries and files over 500 KB. Files above 90 KB receive local checks only.
+- Git checks cover text patches reachable from local refs, including downloaded remote branches. They don’t search commit messages, unreachable commits, binary patches, GitHub’s stored secrets or build logs. The scan stops at 128 MiB of patch output or two minutes.
+- Bundle checks read up to 256 MiB across 20,000 files. They skip symbolic links and don’t unpack archives, decrypt data or reconstruct strings assembled at runtime. Only readable ASCII strings are checked in binaries.
+- Each scan reports up to 500 matches. History and bundle contents stay out of automated Codex reviews and fixes.
 
 ### Choose what to share
 

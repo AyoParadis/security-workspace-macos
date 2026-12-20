@@ -23,7 +23,7 @@ enum DemoChapter: String, CaseIterable, Identifiable {
         switch self {
         case .welcome: "Meet Luma, a sample app about to launch. Let’s see what needs fixing before customers sign up."
         case .sources:
-            "Choose a local folder, a file or a repository. For a compiled app, connect the source to go beyond metadata."
+            "Choose a local folder, a file or a repository. For a compiled app, connect the source for a fuller review."
         case .projects: "Select one project or queue several. Each one gets its own review and keeps its own history."
         case .scope:
             "Local checks run on your Mac. For a Codex review, preview the files first and keep private ones out."

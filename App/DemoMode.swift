@@ -316,7 +316,7 @@ private struct DemoScene: View {
                     "Choose repositories from your signed-in GitHub CLI.", "Connect a repository you can read.",
                 ][choice]
             ).panel()
-            row("doc.text.magnifyingglass", "248 readable files", "Compiled apps provide metadata only.")
+            row("doc.text.magnifyingglass", "248 readable files", "Check Mac apps for embedded secrets.")
         case .projects:
             row("folder", "Luma web", "Next.js · Supabase")
             row("iphone", "Luma mobile", "SwiftUI · Local folder")

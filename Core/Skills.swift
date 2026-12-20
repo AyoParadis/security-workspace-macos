@@ -45,7 +45,7 @@ enum Skills {
                 "Review naming, readability and user experience. Consider keyboard and accessibility support, hierarchy, contrast, feedback, motion, and recovery paths. Base suggestions only on the supplied code."
         ),
     ]
-    static let rulesVersion = hashText("stack-v3|" + defaults.map { $0.id + ":" + $0.version }.joined(separator: "|"))
+    static let rulesVersion = hashText("stack-v4|" + defaults.map { $0.id + ":" + $0.version }.joined(separator: "|"))
     static let bundled = defaults + specialists + [CloudflareReports.skill]
     static func discover(_ attachments: [String], project: Project? = nil) -> [Skill] {
         discover(attachments, projects: project.map { [$0] } ?? [])
@@ -207,7 +207,7 @@ struct Inventory {
         return sensitivePattern.firstMatch(in: text, range: range) != nil
             || literal.firstMatch(in: text, range: range) != nil
     }
-    private mutating func inspectCredentials(_ text: String, path: String) -> Bool {
+    mutating func inspectCredentials(_ text: String, path: String) -> Bool {
         let range = NSRange(text.startIndex..., in: text)
         let source = text as NSString
         var line = 1, offset = 0, last = 0

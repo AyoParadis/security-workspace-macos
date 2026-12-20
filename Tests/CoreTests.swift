@@ -388,3 +388,56 @@ extension CoreTests {
         #expect(try Inventory.read(p).credentialFindings.map(\.path) == ["config.pem"])
     }
 }
+
+extension CoreTests {
+    @Test func removedSecretInGitHistory() async throws {
+        let p = try fixture()
+        defer { try? FileManager.default.removeItem(at: p.root) }
+        @discardableResult func git(_ args: String...) async throws -> String {
+            let data = try await Tools.call("git", ["-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                "-c", "core.hooksPath=/dev/null"] + args, in: p.root)
+            return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        try await git("init", "-b", "main")
+        let marker = String(repeating: "synthetic", count: 4)
+        try write(p, "old config.txt", "example\nAPI_KEY=" + marker + "\n")
+        try await git("add", "old config.txt")
+        try await git("commit", "-m", "fixture")
+        let sha = try await git("rev-parse", "HEAD")
+        try await git("rm", "old config.txt")
+        try await git("commit", "-m", "delete fixture")
+        let project = try Sources.local(p.root)
+        #expect(try ReviewPreview.read([project]).failed.isEmpty)
+        let result = try SecretReview.scan(project)
+        #expect(!result.partial && result.inspected == 2)
+        #expect(result.findings.count == 1)
+        let finding = try #require(result.findings.first)
+        #expect(finding.path == "old config.txt" && finding.line == 2 && finding.commitID == sha)
+        #expect(finding.reportOnly)
+        #expect(!String(decoding: try JSONEncoder().encode(finding), as: UTF8.self).contains(marker))
+    }
+
+    @Test func compiledAppSecretsStayLocal() throws {
+        let p = try fixture()
+        defer { try? FileManager.default.removeItem(at: p.root) }
+        let app = p.root.appendingPathComponent("Example.app")
+        let dir = app.appendingPathComponent("Contents/MacOS")
+        try WorkspacePaths.privateDirectory(dir)
+        let marker = String(repeating: "fakeOnly", count: 5)
+        var bytes = Data([0xcf, 0xfa, 0xed, 0xfe, 0])
+        bytes.append(Data(repeating: 0, count: 524271))
+        bytes.append(Data(("gh" + "p_" + marker).utf8))
+        bytes.append(0)
+        try bytes.write(to: dir.appendingPathComponent("Example"))
+        try write(p, "outside.txt", "password=" + marker)
+        try FileManager.default.createSymbolicLink(at: dir.appendingPathComponent("link"),
+            withDestinationURL: p.root.appendingPathComponent("outside.txt"))
+        let project = try Sources.local(app)
+        #expect(try Inventory.read(project).files.isEmpty)
+        let result = try SecretReview.scan(project)
+        #expect(result.findings.count == 1)
+        let finding = try #require(result.findings.first)
+        #expect(finding.bundleString == true && finding.path == "Contents/MacOS/Example" && finding.reportOnly)
+        #expect(!String(decoding: try JSONEncoder().encode(finding), as: UTF8.self).contains(marker))
+    }
+}

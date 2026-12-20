@@ -142,7 +142,7 @@ extension Store {
             if let base {
                 r.merge(
                     base.outstanding.filter {
-                        r.hashes[$0.path] != nil && !CloudflareReports.accepts($0.path) && !changed.contains($0.path)
+                        $0.commitID == nil && r.hashes[$0.path] != nil && !CloudflareReports.accepts($0.path) && !changed.contains($0.path)
                     }.map {
                         var f = $0
                         f.carried = true
@@ -156,7 +156,21 @@ extension Store {
             update(r)
             r.includeCredentials(from: inventory)
             if !inventory.credentialFindings.isEmpty { partial = true }
-            guard !inventory.files.isEmpty || !r.findings.isEmpty else {
+            let extraCheck = r.modes.contains(.security) && SecretReview.supported(p)
+            if extraCheck {
+                r.record(p.kind == .app ? "Checking the app for embedded secrets" : "Checking Git history for secrets")
+                update(r)
+                let job = Task.detached { try SecretReview.scan(p) }
+                let result = try await withTaskCancellationHandler(
+                    operation: { try await job.value }, onCancel: { job.cancel() })
+                try Task.checkCancellation()
+                r.merge(result.findings)
+                r.secretSummary = result.summary
+                r.record(result.summary)
+                partial = partial || result.partial || inventory.files.isEmpty
+                update(r)
+            }
+            guard extraCheck || !inventory.files.isEmpty || !r.findings.isEmpty else {
                 throw WorkspaceError(
                     "No readable source found. Connect a source folder or a supported text file. Sensitive files stay excluded."
                 )
@@ -231,7 +245,7 @@ extension Store {
             r.status = partial ? .partial : .completed
             r.record(
                 p.kind == .app
-                    ? "App metadata only. Link the source project for a full review."
+                    ? "Limited app review. Connect the source folder for a full review."
                     : partial
                         ? "Some checks were skipped. Open activity for coverage."
                         : "\(r.checked) files covered · \(r.openCount) open findings")
