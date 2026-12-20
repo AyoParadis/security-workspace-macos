@@ -24,7 +24,7 @@ enum Destination: String, CaseIterable, Identifiable {
     }
 }
 enum Modal: Identifiable {
-    case connect, agentConnect, setup, settings
+    case connect, agentConnect, setup, settings, sample
     case skill(Skill)
     case diff(UUID)
     case checks(UUID)
@@ -35,6 +35,7 @@ enum Modal: Identifiable {
         case .agentConnect: "agentConnect"
         case .setup: "setup"
         case .settings: "settings"
+        case .sample: "sample"
         case .skill(let skill): "skill-\(skill.id)"
         case .diff(let id): "diff-\(id)"
         case .checks(let id): "checks-\(id)"

@@ -36,7 +36,7 @@ Keep reviews local. Tell me where the app is, what passed and what still needs m
 
 ## Screenshots
 
-Start with a local folder, a file or a repository. The built-in checks run offline. You can try the sample review under **Settings → Demo mode → Open demo** before connecting your own code.
+Start with a local folder, a file or a repository. The built-in checks run offline. Before connecting your code, choose **Overview → Try sample project**. Scan a tiny Python file for a fake API key, preview the fix, apply it and recheck the file. The sample uses the local secret scanner and a built-in edit. It runs in memory and leaves no review history.
 
 | Overview | Connect a project |
 | --- | --- |
@@ -87,6 +87,8 @@ New projects start with local checks. Turn on **Include Codex review** and expan
 
 ## Make changes
 
+For a Codex fix, the app sends the full text of each affected eligible file, its relative path, the selected finding titles and their suggested fixes. Files flagged for likely credentials stay out of automated fixes.
+
 Use **Verification** to approve a project command such as `swift test` or `node check.mjs`. Checks run with your account permissions in a temporary copy of eligible files. Only approve trusted commands. Verification commands can read local files. Approval expires when eligible project files or the command path change. If a check needs dependencies or files missing from the copy, the app holds the proposal for review. Automatic edits require a writable project on main or a writable folder outside Git. Review **View diff** to inspect or undo applied changes.
 
 **Agent** opens your installed Codex or Claude Code CLI in the selected folder with its own tools, permissions and native session history. Check the directory and CLI permissions before starting. Agents can read and change files outside the automatic fix workflow, including files you kept local in review settings. Review Undo only covers changes applied by Security Workspace.
@@ -95,7 +97,7 @@ GitHub projects use the existing GitHub CLI account. Remote checkouts remain und
 
 ## Private history
 
-Security Workspace saves project details, findings, file hashes and undo copies on this Mac. It has no account or sync service. Local reviews and the demo work offline. To explore the sample project, open **Settings → Demo mode → Open demo**.
+Security Workspace saves project details, findings, file hashes and undo copies on this Mac. It has no account or sync service. Local reviews and the demo work offline. To watch the guided tour, open **Settings → Demo mode → Open demo**.
 
 Connecting a repository, checking publisher updates or using a hosted agent can contact external services. Choose **Skills → Catalog → Check sources** to check publishers manually. A Codex review sends the files and instructions you approve. CLI agents and verification commands use their own permissions.
 

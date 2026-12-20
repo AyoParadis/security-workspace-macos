@@ -76,6 +76,7 @@ struct Overview: View {
                     HStack {
                         Text("Projects").font(.title2.bold())
                         Spacer()
+                        Button("Try sample project") { store.modal = .sample }.buttonStyle(.link)
                         Button("View all") { store.page = .projects }.buttonStyle(.link)
                     }
                     ProjectList(projects: Array(summary.projects.prefix(8))).collectionSurface()
@@ -113,6 +114,78 @@ struct SeverityBar: View {
                     }
                     if l != .taste { Spacer() }
                 }
+            }
+        }
+    }
+}
+
+struct SampleReview: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var project = SampleProject()
+
+    private var guidance: (title: String, detail: String, action: String) {
+        switch project.step {
+        case .ready:
+            ("Can you spot the key?",
+             "This tiny weather app contains a fake API key. Run the same privacy check that screens your files before a review.",
+             "Scan sample")
+        case .found:
+            (project.finding?.title ?? "API key in source code",
+             "Anyone who can read this file can copy the key. In real projects, the report hides the value and excludes the file from Codex reviews and fixes.",
+             "Preview fix")
+        case .preview:
+            ("Read the key at runtime",
+             "The new line reads WEATHER_KEY from the server’s environment. You set its value outside the code. This sample uses a built-in edit and never calls Codex.",
+             "Apply sample fix")
+        case .applied:
+            ("Sample updated",
+             "The fake key is gone. Run the local check again to see whether it still flags this file.",
+             "Recheck sample")
+        case .verified:
+            ("No key detected",
+             "The local check passed for weather.py. If you shared a real key, revoke it and issue a new one. Editing the file alone leaves the old key usable.",
+             "Try again")
+        case .failed:
+            ("The check returned an unexpected result",
+             "Restart with a fresh copy of the sample. Your projects are unchanged.",
+             "Restart sample")
+        }
+    }
+
+    var body: some View {
+        SheetFrame(title: "Sample project", subtitle: "Runs offline in memory. Your files and review history stay untouched.", height: 480) {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("weather.py", systemImage: "doc.text").font(.headline)
+                    Divider()
+                    Text("1   from os import environ\n2")
+                    if project.step == .preview {
+                        Text("−   " + project.line).foregroundStyle(.red)
+                        Text("+   " + SampleProject.replacement).foregroundStyle(.green)
+                    } else {
+                        Text("\(project.finding?.line ?? 3)   " + project.line)
+                            .foregroundStyle(project.step == .found ? Color.orange : Color.primary)
+                    }
+                }.font(.system(.body, design: .monospaced)).panel(16)
+                VStack(alignment: .leading, spacing: 7) {
+                    Label(guidance.title, systemImage: project.step == .verified ? "checkmark.seal.fill" : "key.fill")
+                        .font(.title3.bold())
+                    Text(guidance.detail).lineSpacing(3).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }.id(project.step).transition(.opacity)
+                .animation(reduced ? nil : .easeInOut(duration: 0.2), value: project.step)
+        } footer: {
+            if [.found, .preview, .applied].contains(project.step) {
+                Button("Start over") { project = SampleProject() }
+            }
+            Spacer()
+            if project.step == .verified {
+                Button(guidance.action) { project.advance() }
+                Button("Done") { dismiss() }.buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+            } else {
+                Button(guidance.action) { project.advance() }.buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
             }
         }
     }

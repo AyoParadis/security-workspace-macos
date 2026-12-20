@@ -340,10 +340,11 @@ struct ModuleIntro: View {
         switch page {
         case .overview:
             (
-                "Code review", "Check your project and get a plan for what to fix first.",
+                "Code review", "Local checks run on your Mac by default. Your code, findings and undo history stay here.",
                 [
-                    ("lock.shield.fill", "Security"), ("checkmark.seal.fill", "Code quality"),
-                    ("wrench.and.screwdriver.fill", "Suggested fixes"),
+                    ("doc.text.fill", "If you enable Codex review, it receives the files you approve, their paths and selected skill instructions."),
+                    ("wrench.fill", "For a Codex fix, it receives the full affected file, its path, finding titles and suggested fixes."),
+                    ("terminal.fill", "Agents use their own permissions and can access files you kept local."),
                 ]
             )
         case .projects:
@@ -378,7 +379,8 @@ struct ModuleIntro: View {
         let light = page.lighting
         GeometryReader { geo in
             let compact = geo.size.width < 790 || geo.size.height < 600
-            let size = min(400, geo.size.width * 0.43, geo.size.height * 0.66)
+            let welcome = page == .overview
+            let size = min(400, geo.size.width * (welcome ? 0.35 : 0.43), geo.size.height * 0.66)
             VStack(spacing: 0) {
                 HStack(spacing: compact ? 12 : 32) {
                     ModuleArt(page: page, size: size)
@@ -403,13 +405,18 @@ struct ModuleIntro: View {
                                 .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.white.opacity(0.25)))
                                 .shadow(color: light.base.opacity(0.24), radius: 4, y: 3)
                                 .accessibilityHidden(true)
-                                Text(item.1).font(.system(size: compact ? 15 : 16, weight: .semibold))
+                                Text(item.1).font(.system(size: compact ? 14 : 16, weight: welcome ? .regular : .semibold))
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             .opacity(entered || reduced ? 1 : 0)
                             .offset(x: entered || reduced ? 0 : 12)
                             .animation(reduced ? nil : .easeOut(duration: 0.23).delay(Double(i) * 0.06), value: entered)
                         }
-                    }.frame(width: min(364, geo.size.width * 0.43), alignment: .leading)
+                        if welcome {
+                            Button("Try sample project", systemImage: "key.fill") { store.modal = .sample }
+                                .buttonStyle(.glass).controlSize(.large)
+                        }
+                    }.frame(width: welcome ? min(460, geo.size.width * 0.55) : min(364, geo.size.width * 0.43), alignment: .leading)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 Button(connected ? "Review" : "Connect") {
                     if page == .agent { store.modal = .agentConnect } else { store.setup([]) }

@@ -35,3 +35,29 @@ struct DemoTests {
         #expect(timeline.subtitles.components(separatedBy: " --> ").count == DemoChapter.allCases.count + 1)
     }
 }
+
+extension DemoTests {
+    @Test func sampleChecksChangesAndResetsOnlyTheFixture() {
+        var sample = SampleProject()
+        let initial = sample.source
+        #expect(Inventory.sensitive(initial))
+        sample.advance()
+        #expect(sample.step == .found)
+        #expect(sample.finding?.path == "weather.py")
+        #expect(sample.finding?.line == 3)
+        #expect(sample.finding?.evidence.contains("FAKE_WEATHER_KEY") == false)
+        sample.advance()
+        #expect(sample.step == .preview)
+        #expect(sample.source == initial)
+        sample.advance()
+        #expect(sample.step == .applied)
+        #expect(sample.source == "from os import environ\n\napi_key = environ[\"WEATHER_KEY\"]")
+        #expect(!Inventory.sensitive(sample.source))
+        sample.advance()
+        #expect(sample.step == .verified)
+        #expect(sample.finding == nil)
+        sample.advance()
+        #expect(sample.step == .ready)
+        #expect(sample.source == initial)
+    }
+}

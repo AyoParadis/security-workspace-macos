@@ -112,3 +112,34 @@ struct DemoTimeline {
         }.joined(separator: "\n")
     }
 }
+
+/// Only the built-in fixture is accepted. No project, persistence or agent access.
+struct SampleProject {
+    enum Step { case ready, found, preview, applied, verified, failed }
+    static let original = "api_key" + #" = "FAKE_WEATHER_KEY_1234""#
+    static let replacement = #"api_key = environ["WEATHER_KEY"]"#
+    private(set) var step = Step.ready
+    private(set) var finding: Finding?
+    private(set) var line = original
+    var source: String { "from os import environ\n\n" + line }
+
+    mutating func advance() {
+        switch step {
+        case .ready, .applied:
+            var inventory = Inventory()
+            let flagged = inventory.inspectCredentials(source, path: "weather.py")
+            finding = inventory.credentialFindings.first
+            if step == .ready {
+                step = finding == nil ? .failed : .found
+            } else {
+                step = flagged ? .failed : .verified
+            }
+        case .found: step = .preview
+        case .preview:
+            finding = nil
+            line = Self.replacement
+            step = .applied
+        case .verified, .failed: self = SampleProject()
+        }
+    }
+}

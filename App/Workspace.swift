@@ -109,6 +109,7 @@ struct Workspace: View {
         ) { sheet in
             Group {
                 switch sheet {
+                case .sample: SampleReview()
                 case .connect: Connection()
                 case .agentConnect: Connection(forAgent: true)
                 case .setup: ReviewSetup()
