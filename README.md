@@ -34,6 +34,12 @@ an installation or enabling a hosted service. Never ask me to paste secrets.
 Keep reviews local. Tell me where the app is, what passed and what still needs me.
 ```
 
+## Update Security Workspace
+
+Starting with 1.3.0, the app checks [GitHub Releases](https://github.com/AyoParadis/security-workspace-macos/releases) at launch and weekly while open. The check sends no project files, review history or account credentials. Turn it off in **Settings → Software update** or choose **Check for updates** at any time.
+
+When a newer version appears, click the update button in the toolbar. Choose **View on GitHub** to read the release notes or **Copy update prompt** to rebuild with Codex or Claude Code. The app never replaces itself. On earlier versions, use the install prompt above and ask your agent to keep your current signing team, bundle ID and review history.
+
 ## Screenshots
 
 Start with a local folder, a file or a repository. The built-in checks run offline. Before connecting your code, choose **Overview → Try sample project**. Scan a tiny Python file for a fake API key, preview the fix, apply it and recheck the file. The sample uses the local secret scanner and a built-in edit. It runs in memory and leaves no review history.

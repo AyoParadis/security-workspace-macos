@@ -2,6 +2,7 @@ import SwiftUI
 
 struct Workspace: View {
     let startDemo: () -> Void
+    @Environment(AppUpdates.self) private var updates
     @Environment(Store.self) var store
     @Environment(\.accessibilityReduceMotion) var reduce
     @State private var targeted = false
@@ -39,6 +40,12 @@ struct Workspace: View {
                         Text(store.page.rawValue).font(.system(size: 29, weight: .medium))
                     }
                     Spacer()
+                    if let release = updates.release {
+                        Button("Update \(release.tag)", systemImage: "arrow.down.circle.fill") {
+                            store.modal = .settings
+                        }.buttonStyle(.glass).help("View release and copy update prompt")
+                            .transition(.opacity)
+                    }
                     if store.page == .skills {
                         Button("Attach skill", systemImage: "plus") { store.attach() }.buttonStyle(.glassProminent)
                     } else if store.page != .agent && !store.library.projects.isEmpty
@@ -74,6 +81,7 @@ struct Workspace: View {
                 }
             }
         }
+        .animation(reduce ? nil : .easeInOut(duration: 0.2), value: updates.release)
         .ignoresSafeArea(.container, edges: .top)
         .background {
             Aurora(hero: standaloneContent, page: store.page).ignoresSafeArea()

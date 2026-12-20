@@ -16,6 +16,7 @@ enum WorkspaceAppearance: String, CaseIterable {
 }
 
 @main struct WorkspaceApp: App {
+    @State private var updates = AppUpdates()
     @State private var demo = false
     @State private var store = Store()
     @AppStorage("workspaceAppearance") private var appearance = WorkspaceAppearance.aurora
@@ -24,6 +25,8 @@ enum WorkspaceAppearance: String, CaseIterable {
             Group {
                 if demo { DemoMode { demo = false } } else { Workspace(startDemo: { demo = true }).environment(store) }
             }
+            .environment(updates)
+            .task(id: updates.automatic) { await updates.monitor() }
             .preferredColorScheme(demo ? .dark : appearance.scheme)
             .frame(minWidth: 900, minHeight: 620)
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in

@@ -6,9 +6,10 @@ struct Preferences: View {
     @AppStorage("workspaceAppearance") private var appearance = WorkspaceAppearance.aurora
 
     var body: some View {
-        SheetFrame(title: "Settings", subtitle: "Customize your workspace on this Mac.", height: 510) {
+        SheetFrame(title: "Settings", subtitle: "Customize your workspace on this Mac.", height: 586) {
             WorkspaceScroll {
                 VStack(alignment: .leading, spacing: 18) {
+                    UpdatePanel()
                     Picker("Appearance", selection: $appearance) {
                         ForEach(WorkspaceAppearance.allCases, id: \.self) { option in
                             Text(option.rawValue).tag(option)
@@ -43,7 +44,7 @@ struct Preferences: View {
                                 .foregroundStyle(installed ? Color.green : .orange)
                             }
                         }
-                        Text("GitHub, AI agents and publisher checks can use the internet when you choose them.")
+                        Text("Repository connections, hosted agents and publisher checks use the internet.")
                             .foregroundStyle(.secondary).font(.callout).fixedSize(horizontal: false, vertical: true)
                     }.padding(.horizontal, 4)
                 }

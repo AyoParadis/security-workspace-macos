@@ -10,6 +10,7 @@
 		000000000000000000000001 /* DemoMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000002 /* DemoMode.swift */; };
 		000000000000000000000003 /* DemoTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000004 /* DemoTimeline.swift */; };
 		03CCDA32934127A6C01B31B6 /* Workspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC03E1E56336E8EAC7259917 /* Workspace.swift */; };
+		05BCA7A3AE59F535E02CF611 /* AppUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2628B1C90872D7A57A7EB2D0 /* AppUpdates.swift */; };
 		060FE94FB590E8C5DCCAB668 /* ChangeReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28841DD2EF2C7E81BFE9D8E8 /* ChangeReview.swift */; };
 		1304F3F0995C2BF47E282249 /* FixActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F6380BFD5193CA0A54AFA63 /* FixActions.swift */; };
 		2A7E19908ED724084B892537 /* ReviewSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 128EA929A8AF1D811C640986 /* ReviewSetup.swift */; };
@@ -40,6 +41,7 @@
 		C90898886C4C662CDFA9623C /* Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B5B8D26F62C2874F95734D7 /* Tools.swift */; };
 		D0A7AFE7DBD3F1E858012101 /* DependencyStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D3A1F55910A5EBD13547972 /* DependencyStep.swift */; };
 		E7FC6F284FB5C7960C784FD5 /* SkillCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0387F4C7BD0EABD99B439A /* SkillCatalog.swift */; };
+		EE87A9C441E58323173186F9 /* AppRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36A9FF5879987BB4560706BC /* AppRelease.swift */; };
 		F8A39782C38B1F2E3D40F8A3 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E13B9A4DC092E598BE48C96 /* Models.swift */; };
 /* End PBXBuildFile section */
 
@@ -50,8 +52,10 @@
 		128EA929A8AF1D811C640986 /* ReviewSetup.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReviewSetup.swift; sourceTree = "<group>"; };
 		1E0387F4C7BD0EABD99B439A /* SkillCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SkillCatalog.swift; sourceTree = "<group>"; };
 		1F605E10EEF59A35E6F554C1 /* SkillCenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SkillCenter.swift; sourceTree = "<group>"; };
+		2628B1C90872D7A57A7EB2D0 /* AppUpdates.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppUpdates.swift; sourceTree = "<group>"; };
 		28841DD2EF2C7E81BFE9D8E8 /* ChangeReview.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChangeReview.swift; sourceTree = "<group>"; };
 		2FA2E0239CEF71FDF11963AA /* Skills.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Skills.swift; sourceTree = "<group>"; };
+		36A9FF5879987BB4560706BC /* AppRelease.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppRelease.swift; sourceTree = "<group>"; };
 		3FAF46CA9DC1041B7B53C256 /* Library.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		52FA8A6BCDBCAE21BB2E43E3 /* Checks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Checks.swift; sourceTree = "<group>"; };
 		595B63DC63A4A127B2D67FDF /* SecretReview.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SecretReview.swift; sourceTree = "<group>"; };
@@ -130,6 +134,7 @@
 				000000000000000000000004 /* DemoTimeline.swift */,
 				1E0387F4C7BD0EABD99B439A /* SkillCatalog.swift */,
 				595B63DC63A4A127B2D67FDF /* SecretReview.swift */,
+				36A9FF5879987BB4560706BC /* AppRelease.swift */,
 			);
 			name = Core;
 			path = Core;
@@ -158,6 +163,7 @@
 				000000000000000000000002 /* DemoMode.swift */,
 				B6416A6817EFA237B67ED1B8 /* WorkspaceApp.swift */,
 				1F605E10EEF59A35E6F554C1 /* SkillCenter.swift */,
+				2628B1C90872D7A57A7EB2D0 /* AppUpdates.swift */,
 			);
 			name = App;
 			path = App;
@@ -282,6 +288,8 @@
 				E7FC6F284FB5C7960C784FD5 /* SkillCatalog.swift in Sources */,
 				A3CA755BBA5DDB830D2EAB59 /* SkillCenter.swift in Sources */,
 				696F53461EF0498F5BB7CB99 /* SecretReview.swift in Sources */,
+				EE87A9C441E58323173186F9 /* AppRelease.swift in Sources */,
+				05BCA7A3AE59F535E02CF611 /* AppUpdates.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
